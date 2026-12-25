@@ -13,9 +13,23 @@
   <section>
     <div class="mark" aria-hidden="true"><svg viewBox="0 0 80 50" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 17Q25 22 40 6Q55 22 75 17L66 24H14ZM40 1V7M11 14L18 18M69 14L62 18M19 25V42M26 25V42M54 25V42M61 25V42M35 42V31H45V42M13 42H67M8 47H72"/></svg></div>
     <h1>靈廟求籤</h1>
-    <p id="hint">靜下心來，想好一個問題。</p>
-    <button type="button"><svg width="30" height="26" viewBox="0 0 30 26" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.6"><path d="M2 10H17a4 4 0 1 0-4-4M6 14H24a4 4 0 1 0-4-4M3 18H15a3 3 0 1 1-3 3"/></svg>撥動香煙</button>
+    <p id="hint" role="status">想好一個問題，長按兩秒後搖籤。</p>
+    <button id="action" type="button" disabled>準備中</button>
   </section>
+  <button id="sound" type="button" aria-pressed="false">音效關</button>
+  <article hidden aria-labelledby="title">
+    <div class="sheet">
+      <div id="rank"></div>
+      <h2 id="title" tabindex="-1"></h2>
+      <div id="verse"></div>
+      <div id="meaning">
+        <h3>白話解釋</h3><p id="desc"></p>
+        <h3>可以怎麼想</h3><p id="thought"></p>
+        <small>出處：待確認</small>
+      </div>
+    </div>
+    <div class="actions"><button id="save">存成圖片</button><button id="again">再求一次</button></div>
+  </article>
   <footer>傳統文化與娛樂體驗，不作為醫療、投資、法律或人生重大決定的依據</footer>
 </main>
 <script type="module" src="entry.js"></script>

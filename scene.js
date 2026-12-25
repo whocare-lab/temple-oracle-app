@@ -87,6 +87,7 @@ export async function still(renderer) {
   // Hand-set narrow lacquered bamboo slips.
   const bamboo=surface(0xeabf7a,.51)
   const red=surface(0x821a0d,.35)
+  const slips=[]
   for(let i=0;i<5;i++){
     const stick=new T.Group()
     drum.add(stick)
@@ -106,7 +107,10 @@ export async function still(renderer) {
       c.fillStyle='#492613';c.textAlign='center';c.font='bold 81px "Noto Serif CJK TC",serif'
       c.fillText('一二三四五'[i],48,90)
     })
-    mesh(stick,new T.PlaneGeometry(43,57),ink,0,h-108,10)
+    const number=mesh(stick,new T.PlaneGeometry(43,57),ink,0,h-108,10)
+    number.rotation.z=Math.PI/2
+    number.visible=false
+    slips.push({stick,number,h,base:stick.position.clone(),rotation:stick.rotation.clone(),offset:0,speed:0})
   }
   const plaque=paint(320,640,c=>{
     c.fillStyle='#261817';c.strokeStyle='#ce9a50'
@@ -152,7 +156,57 @@ export async function still(renderer) {
   renderer.render(scene,camera)
   renderer.setRenderTarget(null)
   tip.project(camera)
-  reflections.dispose()
-  scene.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()})
-  return {target,origin:new T.Vector2(.5+tip.x/2,.5+tip.y/2)}
+  const origin=new T.Vector2(.5+tip.x/2,.5+tip.y/2)
+  const contact=group(0,380)
+  shadow(contact,715,95,0,0)
+  const clamp=t=>Math.max(0,Math.min(1,t))
+  const smooth=t=>clamp(t)**2*(3-2*clamp(t))
+  // Integrate spring motion in small steps, with impacts at the two stops.
+  function pose(index,t,dt,onImpact){
+    const lift=smooth((t-1.45)/.45)
+    const fall=clamp((t-1.9)/.84)
+    const zoom=smooth((t-2.72)/.76)
+    const swing=Math.sin(t*15)*.19*smooth(t*4)*(1-smooth((t-1.12)/.45))
+    drum.rotation.z=swing
+    drum.position.x=-142+44*swing
+    bamboo.color.set(0xeabf7a).multiplyScalar(1-.41*fall)
+    contact.visible=fall>.96
+    slips.forEach((s,i)=>{
+      const {stick,number,base,rotation,h}=s
+      stick.scale.x=1
+      stick.position.copy(base)
+      stick.rotation.copy(rotation)
+      number.visible=false
+      if(index<0){s.offset=0;s.speed=0;return}
+      for(let rest=Math.min(dt,.1);rest>0;rest-=.008){
+        const step=Math.min(rest,.008)
+        s.speed+=(swing*(85+i*7)-s.offset*156-s.speed*7)*step
+        s.offset+=s.speed*step
+        if(Math.abs(s.offset)>.057){
+          s.offset=Math.sign(s.offset)*.057
+          s.speed*=-.48
+          onImpact()
+        }
+      }
+      stick.rotation.z+=s.offset*(1-lift)
+      if(i!==index)return
+      // Clear the rim before tipping forward. The face is hidden until landing.
+      stick.position.y+=lift*192-(428-13)*fall*fall
+      stick.position.z+=(265-base.z)*lift+115*fall
+      stick.position.x+=(-h/2+142-base.x)*smooth(fall)
+      stick.rotation.x=rotation.x*(1-lift)-Math.PI/2*smooth(fall)
+      stick.rotation.y=rotation.y*(1-lift)
+      stick.rotation.z=stick.rotation.z*(1-lift)-Math.PI/2*smooth(fall)
+      stick.scale.x=1+fall*.34
+      number.visible=fall===1
+    })
+    camera.position.set(0,710+720*zoom,1900-620*zoom)
+    camera.lookAt(0,300-290*zoom,380*zoom)
+    camera.zoom=1+zoom*.58
+    camera.updateProjectionMatrix()
+    renderer.setRenderTarget(target)
+    renderer.render(scene,camera)
+    renderer.setRenderTarget(null)
+  }
+  return {target,origin,pose}
 }
