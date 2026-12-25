@@ -1,3 +1,5 @@
+addEventListener('pointerdown',()=>document.body.classList.add('pointer'),true)
+addEventListener('keydown',()=>document.body.classList.remove('pointer'),true)
 import {draw} from './draw.mjs'
 const $=id=>document.getElementById(id)
 const stage=$('stage'),action=$('action'),hint=$('hint')
@@ -27,6 +29,7 @@ function reset(){
   document.querySelector('main').classList.remove('reading')
   stage.removeAttribute('style')
   stage.classList.remove('landed')
+  stage.style.removeProperty('--zoom')
   document.querySelector('.sheet canvas')?.remove()
   if(flow)stage.append(flow.canvas)
   stage.setAttribute('aria-label','五支竹籤立在木筒裡，一縷煙從銅香爐升起。')
@@ -73,7 +76,10 @@ function read(){
     line.style.setProperty('--delay',i*.34+'s')
     return line
   }))
-  document.querySelector('small').textContent='出處：'+lot.出處
+  const credit=document.querySelector('small')
+  const author=document.querySelector('footer a').cloneNode(true)
+  if(lot.出處==='待確認')credit.replaceChildren('整理：',author)
+  else credit.textContent='出處：'+lot.出處
   $('desc').textContent=lot.白話解釋
   $('thought').textContent=thoughts[lot.號碼-1]
   document.querySelector('main').classList.add('reading')
