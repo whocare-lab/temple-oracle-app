@@ -11,8 +11,8 @@ const thoughts=[
   '現在可以先放下什麼，讓自己多一點餘裕？'
 ]
 let lots,lot,phase='loading',scene,flow,active=0,frame,last=0,slow=0
-let holdTimer,holdStart,holdFrame,drag,prev,elapsed=0
-let audio,enabled=false,lastSound=-1
+let drag,prev,elapsed=0
+let audio,output,enabled=true,welcomed=false,lastSound=-1
 const title=document.querySelector('h1')
 const label=()=> '第'+names[lot.號碼-1]+'籤'
 function state(next,text,button,disabled=false){
@@ -21,7 +21,6 @@ function state(next,text,button,disabled=false){
   hint.textContent=text
   action.textContent=button
   action.disabled=disabled
-  action.style.removeProperty('--progress')
 }
 function reset(){
   lot=null
@@ -35,33 +34,12 @@ function reset(){
   title.textContent='靈廟求籤'
   elapsed=0
   scene?.pose(-1,0,0)
-  state('entry','想好一個問題，長按兩秒後搖籤。','長按默念')
+  state('ready','想好一個問題，點一下搖籤。','搖籤')
   wake()
-}
-function hold(){
-  if(phase!=='entry')return
-  state('holding','慢慢呼吸，心裡默念問題。','默念中')
-  holdStart=performance.now()
-  holdTimer=setTimeout(()=>{
-    cancelAnimationFrame(holdFrame)
-    state('ready','左右拖曳籤筒，或按「搖籤」。','搖籤')
-  },2000)
-  function update(now){
-    const progress=Math.max(0,(now-holdStart)/2000)
-    action.style.setProperty('--progress',progress*100+'%')
-    holdFrame=requestAnimationFrame(update)
-  }
-  holdFrame=requestAnimationFrame(update)
-}
-function cancel(){
-  if(phase==='holding'){
-    clearTimeout(holdTimer)
-    cancelAnimationFrame(holdFrame)
-    state('entry','請持續按住兩秒，直到提示改變。','長按默念')
-  }
 }
 function shake(){
   if(phase!=='ready')return
+  unlockSound()
   lot=draw(lots)
   state('shaking','靜候一支籤落下。','搖籤中',true)
   elapsed=0
@@ -108,68 +86,76 @@ $('save').onclick=async()=>{
   const {save}=await import('./save.js')
   save(lot,label(),$('thought').textContent)
 }
+// One bell strike when playback is permitted. A blocked context is
+// resumed from a real gesture without delaying the draw.
+function welcome(){
+  if(!enabled||welcomed||audio?.state!=='running')return
+  welcomed=true
+  const now=audio.currentTime
+  for(const [hz,level,tail] of [[426,.075,2.5],[872,.033,1.8],[1197,.016,1.1],[2023,.008,.5]]){
+    const tone=audio.createOscillator(),gain=audio.createGain()
+    tone.frequency.value=hz
+    gain.gain.setValueAtTime(0,now)
+    gain.gain.linearRampToValueAtTime(level,now+.009)
+    gain.gain.exponentialRampToValueAtTime(.0001,now+tail)
+    tone.connect(gain).connect(output)
+    tone.start(now);tone.stop(now+tail)
+  }
+}
+function unlockSound(){
+  if(!enabled)return
+  try{
+    if(!audio){
+      const Context=window.AudioContext||window.webkitAudioContext
+      if(!Context)return
+      audio=new Context()
+      output=audio.createGain()
+      output.connect(audio.destination)
+      audio.onstatechange=welcome
+    }
+    if(audio.state==='running')welcome()
+    else audio.resume().then(welcome).catch(()=>{})
+  }catch{ /* Audio is optional. */ }
+}
 $('sound').onclick=()=>{
-  audio??=new AudioContext()
-  audio.resume()
   enabled=!enabled
   $('sound').setAttribute('aria-pressed',String(enabled))
   $('sound').textContent=enabled?'音效開':'音效關'
-  impact()
+  if(output)output.gain.value=enabled?1:0
+  if(enabled){
+    welcomed=false
+    unlockSound()
+  }
 }
+unlockSound()
 function impact(){
-  if(!enabled||audio.currentTime-lastSound<.085)return
+  if(!enabled||!output||audio.state!=='running'||audio.currentTime-lastSound<.085)return
   lastSound=audio.currentTime
   for(const freq of [730,1290,2410]){
     const tone=audio.createOscillator(),gain=audio.createGain()
     tone.frequency.value=freq+55*Math.sin(lastSound*25)
     gain.gain.setValueAtTime(.053,lastSound)
     gain.gain.exponentialRampToValueAtTime(.0001,lastSound+.075)
-    tone.connect(gain).connect(audio.destination)
+    tone.connect(gain).connect(output)
     tone.start();tone.stop(lastSound+.08)
   }
 }
-// Bind activation to the state at press time. Releasing a completed
-// hold must never also trigger a draw or open the reading.
-let pressed
-action.onpointerdown=e=>{
-  if(!e.isPrimary||e.button!==0)return
-  pressed=phase
-  action.setPointerCapture(e.pointerId)
-  hold()
-}
-action.onpointerup=action.onpointercancel=cancel
-action.onkeydown=e=>{
-  if(!['Enter',' '].includes(e.key))return
-  e.preventDefault()
-  if(!e.repeat){pressed=phase;hold()}
-}
-function activate(from){
-  if(from!==phase)return
+action.onclick=()=>{
   if(phase==='ready')shake()
   else if(phase==='number')read()
 }
-action.onkeyup=e=>{
-  if(!['Enter',' '].includes(e.key))return
-  e.preventDefault()
-  cancel();activate(pressed)
-}
-action.onblur=cancel
-action.onclick=e=>{
-  if(e.detail===0&&phase==='entry'){hold();return}
-  activate(e.detail?pressed:phase)
-}
+action.onkeydown=e=>{if(e.repeat)e.preventDefault()}
 stage.onpointerdown=e=>{
   if(!e.isPrimary)return
   stage.setPointerCapture(e.pointerId)
   drag=e.clientX
-  if(phase==='entry')hold()
+  unlockSound()
 }
 stage.onpointermove=e=>{
   const r=stage.getBoundingClientRect()
   const x=(e.clientX-r.left)/r.width,y=1-(e.clientY-r.top)/r.height
   active=performance.now()
   if(drag!=null&&Math.abs(e.clientX-drag)>34){
-    cancel()
     if(phase==='ready')shake()
     drag=null
   }
@@ -177,7 +163,15 @@ stage.onpointermove=e=>{
   if(prev)flow?.move(x,y,speed(x-prev.x),speed(y-prev.y))
   prev={x,y}
 }
-stage.onpointerup=stage.onpointercancel=()=>{drag=null;prev=null;cancel()}
+stage.onpointerup=e=>{
+  if(drag!=null&&phase==='ready'){
+    const rect=stage.getBoundingClientRect()
+    const x=(e.clientX-rect.left)/rect.width,y=(e.clientY-rect.top)/rect.height
+    if(x>.16&&x<.55&&y>.04&&y<.84)shake()
+  }
+  drag=null;prev=null
+}
+stage.onpointercancel=()=>{drag=null;prev=null}
 stage.onpointerleave=()=>{prev=null}
 function inkFrame(now){
   const age=(now-last)/1000
@@ -210,11 +204,11 @@ function loop(now){
     scene.pose(lot.號碼-1,elapsed,delta/1000,impact)
     if(elapsed>=3.5)reveal()
   }
-  const gather=phase==='holding'?Math.min(1,(now-holdStart)/2000):phase==='ready'?1:0
+  const gather=phase==='shaking'?Math.sin(Math.PI*Math.min(1,elapsed/1.65)):0
   if(elapsed>2.72)stage.style.setProperty('--zoom',Math.min(1,(elapsed-2.72)/.76))
   flow.tick(Math.min(delta,60)/1000,gather,Math.min(1,Math.max(0,(elapsed-2.72)/.76)))
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();wake()})
+document.addEventListener('visibilitychange',wake)
 function fallback(){
   cancelAnimationFrame(frame)
   document.querySelector('.sheet canvas')?.remove()
@@ -231,11 +225,14 @@ async function start(){
   const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true})
   const size=Math.min(1920,Math.ceil(stage.offsetWidth*Math.min(2,devicePixelRatio)))
   renderer.setSize(size,size,false)
-  scene=await still(renderer)
+  const model=await still(renderer)
+  if(phase!=='ready'||motion.matches){renderer.dispose();return}
+  scene=model
   flow=smoke(renderer,scene)
   canvas.addEventListener('webglcontextlost',fallback)
   flow.tick(.016)
   stage.append(canvas)
+  wake()
 }
 motion.addEventListener('change',()=>{if(motion.matches)fallback()})
 async function init(){
@@ -246,7 +243,7 @@ async function init(){
     state('error','無法載入籤詩，請重新整理。','無法求籤',true)
     return
   }
-  try{await start()}catch(error){console.error(error);fallback()}
   reset()
+  try{await start()}catch(error){console.error(error);fallback()}
 }
 init()

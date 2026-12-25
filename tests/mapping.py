@@ -6,14 +6,19 @@ with sync_playwright() as p:
  a.on('pageerror',lambda e:print(e))
  a.add_init_script("window.calls=0;crypto.getRandomValues=a=>{a[0]=window.calls++;return a}")
  a.goto('http://localhost:3000/')
+ a.wait_for_function('!document.querySelector("#action").disabled')
  for i,l in enumerate(json.load(open('lots.json'))):
-  a.tap('#action')
-  a.wait_for_timeout(250)
-  assert a.locator('#action').inner_text()=='長按默念'
-  a.locator('#action').focus()
-  a.keyboard.down('Enter');a.wait_for_timeout(2100);a.keyboard.up('Enter')
   assert a.locator('#action').inner_text()=='搖籤'
-  a.tap('#action')
+  if i==0:
+   assert a.locator('#sound').inner_text()=='音效開'
+   a.tap('#sound')
+   assert a.locator('#sound').inner_text()=='音效關'
+  if i==1:
+   a.locator('#action').press('Enter')
+  elif i==2:
+   a.locator('#stage').tap(position={'x':140,'y':200})
+  else:
+   a.tap('#action')
   a.wait_for_function('document.querySelector("#action").textContent==="開啟籤詩"')
   num=a.locator('h1').inner_text()
   assert num=='第'+'一二三四五'[i]+'籤'
