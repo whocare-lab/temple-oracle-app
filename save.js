@@ -19,8 +19,8 @@ export function save(lot,label,thought){
   lot.籤詩.split(/(?<=[，。])/).forEach((v,i)=>line(v.trim(),390+90*i,57))
   line('白話解釋',800,44,true);wrap(lot.白話解釋,875)
   line('可以怎麼想',1060,44,true);wrap(thought,1135)
-  line('出處：'+lot.出處,1305,32)
-  line(document.querySelector('footer').textContent,1400,28)
+  line(document.querySelector('small').textContent,1305,32)
+  line(document.querySelector('footer span').textContent,1400,28)
   const a=document.createElement('a')
   a.href=canvas.toDataURL();a.download='靈廟求籤-'+label+'.png';a.click()
 }

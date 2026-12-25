@@ -91,7 +91,7 @@ export async function still(renderer) {
   for(let i=0;i<5;i++){
     const stick=new T.Group()
     drum.add(stick)
-    stick.position.set((i-2)*32,236,[-25,38,-33,50,-31][i])
+    stick.position.set((i-2)*23,236,[-25,38,-33,50,-31][i])
     stick.rotation.set([-.04,.12,-.13,.06,.01][i],[.27,-.18,.08,.28,-.36][i],[.21,.096,.012,-.093,-.2][i])
     const h=[429,480,515,445,473][i]
     const slip=(start,end,mat)=>{
@@ -163,8 +163,10 @@ export async function still(renderer) {
   const smooth=t=>clamp(t)**2*(3-2*clamp(t))
   // Integrate spring motion in small steps, with impacts at the two stops.
   function pose(index,t,dt,onImpact){
-    const lift=smooth((t-1.45)/.45)
-    const fall=clamp((t-1.9)/.84)
+    const align=smooth((t-1.36)/.21)
+    const lift=smooth((t-1.57)/.36)
+    const forward=smooth((t-1.93)/.27)
+    const fall=clamp((t-2.2)/.54)
     const zoom=smooth((t-2.72)/.76)
     const swing=Math.sin(t*15)*.19*smooth(t*4)*(1-smooth((t-1.12)/.45))
     drum.rotation.z=swing
@@ -190,19 +192,25 @@ export async function still(renderer) {
       }
       stick.rotation.z+=s.offset*(1-lift)
       if(i!==index)return
-      // Clear the rim before tipping forward. The face is hidden until landing.
-      stick.position.y+=lift*192-(428-13)*fall*fall
-      stick.position.z+=(265-base.z)*lift+115*fall
-      stick.position.x+=(-h/2+142-base.x)*smooth(fall)
-      stick.rotation.x=rotation.x*(1-lift)-Math.PI/2*smooth(fall)
-      stick.rotation.y=rotation.y*(1-lift)
-      stick.rotation.z=stick.rotation.z*(1-lift)-Math.PI/2*smooth(fall)
+      // Straighten inside the bore. Move forward only after the heel clears y=400.
+      stick.position.y+=206*lift-429*fall*fall
+      stick.position.z+=(330-base.z)*forward+50*fall
+      const turn=smooth(fall)
+      stick.position.x+=(-h/2+142-base.x)*turn
+      if(align<1){
+        stick.rotation.x*=1-align
+        stick.rotation.y*=1-align
+        stick.rotation.z*=1-align
+      }else{
+        // Twist about local Y, then lower in the XY plane without sweeping back.
+        stick.rotation.set(0,-Math.PI/2*turn,-Math.PI/2*turn,'ZYX')
+      }
       stick.scale.x=1+fall*.34
       number.visible=fall===1
     })
     camera.position.set(0,710+720*zoom,1900-620*zoom)
     camera.lookAt(0,300-290*zoom,380*zoom)
-    camera.zoom=1+zoom*.58
+    camera.zoom=1+zoom*.58-.3*lift*(1-smooth(fall))
     camera.updateProjectionMatrix()
     renderer.setRenderTarget(target)
     renderer.render(scene,camera)
