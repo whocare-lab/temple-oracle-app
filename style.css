@@ -1,0 +1,27 @@
+*{box-sizing:border-box}
+body{margin:0;background:#0b0b0b;color:#f7e9cc;font:clamp(18px,1.25vw,26px)/1.6 "Songti TC","Noto Serif CJK TC","PMingLiU",serif}
+main{--size:min(67vw,94svh);position:relative;min-height:max(580px,100svh);overflow:hidden;isolation:isolate}
+#stage{position:absolute;top:50%;left:66%;width:var(--size);aspect-ratio:1;transform:translate(-50%,-50%);touch-action:none;user-select:none}
+#stage:before{content:"";position:absolute;inset:-5% -60%;background:url(altar.webp) center/100% 100%;mask-image:linear-gradient(transparent,#000 14%,#000 82%,transparent),linear-gradient(90deg,transparent,#000 24%,#000 88%,transparent);mask-composite:intersect;z-index:-1}
+#stage canvas{width:100%;height:100%;display:block}
+section{position:absolute;top:48%;left:23%;transform:translate(-50%,-50%);text-align:center;white-space:nowrap}
+.mark{display:flex;align-items:center;justify-content:center;gap:16px;color:#d9ae69}
+.mark svg{width:64px}
+.mark:before,.mark:after{content:"";height:1px;width:28%;background:linear-gradient(90deg,transparent,#b28c54)}
+.mark:after{transform:scaleX(-1)}
+h1{font-size:clamp(66px,5.55vw,128px);letter-spacing:.09em;margin:.18em 0 .22em .09em;line-height:1.45;font-weight:700;color:#f6dfb5;text-shadow:0 4px 28px #160f05}
+p{letter-spacing:.12em;margin:0 0 2.2em;color:#e2d6bf}
+button{font:inherit;font-weight:600;letter-spacing:.16em;cursor:pointer;color:#ffe2aa;padding:.55em 1.65em;min-height:48px;display:inline-flex;align-items:center;gap:.65em;background:#302316;border:1px solid #c19a60;border-radius:4px;box-shadow:inset 0 0 0 4px #24190d,inset 0 0 0 5px #805f39;transition:background .2s}
+button:hover{background:#51381d}button:focus-visible{outline:3px solid #fff;outline-offset:5px}
+footer{position:absolute;bottom:3.5%;width:100%;text-align:center;color:#c4b6a3;font:clamp(15px,1.07vw,24px)/1.7 system-ui;padding:0 6%}
+@media(max-aspect-ratio:11/10),(max-width:760px){
+main{--size:min(105vw,58svh);min-height:max(710px,100svh)}
+#stage{top:49%;left:49%}
+section{inset:0;transform:none;pointer-events:none;padding-top:4svh}
+h1{font-size:clamp(42px,11vw,64px);margin:.1em 0 .05em .09em}
+.mark svg{width:43px}.mark:before,.mark:after{width:15%}
+p{font-size:18px}
+button{pointer-events:auto;position:absolute;left:50%;bottom:16%;transform:translateX(-50%)}
+footer{bottom:3.5%;font-size:14px;text-wrap:balance}
+}
+#stage:empty:after{content:"";position:absolute;inset:0;background:center/contain no-repeat url(entry.webp)}[hidden]{display:none}
