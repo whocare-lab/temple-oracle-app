@@ -277,6 +277,15 @@ async function start(){
   wake()
 }
 motion.addEventListener('change',()=>{if(motion.matches)fallback()})
+function openLinkedLot(){
+  const match=location.hash.match(/^#lot-([1-9]\d?)$/)
+  const linked=match&&lots[Number(match[1])-1]
+  if(!linked)return false
+  $('inputBox').close()
+  pair=null
+  display(linked)
+  return true
+}
 async function init(){
   try{
     lots=await fetch('./lots.json').then(r=>r.json())
@@ -286,8 +295,10 @@ async function init(){
     return
   }
   reset()
-  const direct=location.hash.match(/^#lot-([1-9]\d?)$/)
-  if(direct&&lots[direct[1]-1])return display(lots[direct[1]-1])
+  window.addEventListener('hashchange',()=>{
+    if(!openLinkedLot()&&phase==='reading')$('again').click()
+  })
+  if(openLinkedLot())return
   try{await start()}catch(error){console.error(error);fallback()}
 }
 init()

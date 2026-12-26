@@ -73,6 +73,15 @@ with sync_playwright() as p:
  assert a.inner_text('#base')=='本卦・節卦'
  a.tap('#next')
  assert a.inner_text('#title')=='兌為澤'
+ # Consecutive links in the same tab must update the reading and leave cast mode.
+ for lot in json.load(open('lots.json')):
+  a.evaluate("n=>location.hash='lot-'+n",lot['號碼'])
+  a.wait_for_function("name=>document.querySelector('#title').textContent===name",arg=lot['全名'],timeout=3000)
+  assert a.locator('#switch').is_hidden()
+  assert a.inner_text('#desc')==lot['題句']
+  assert a.eval_on_selector_all('#symbol i',"bars=>bars.map(b=>b.className==='yin'?0:1).reverse().join('')")==lot['爻']
+ a.go_back()
+ a.wait_for_function("document.querySelector('#title').textContent==='水火既濟'",timeout=3000)
  assert not errors,errors
  print('64/64 OK')
  b.close()
