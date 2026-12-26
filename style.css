@@ -111,7 +111,7 @@ footer>a{display:block;color:#efd3a1}
 #symbol i{height:.2em;background:currentColor}
 #symbol .yin{background:linear-gradient(to right,currentColor 41%,transparent 41% 59%,currentColor 59%)}
 #verse{text-wrap:nowrap}
-#switch{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:.7em;margin-bottom:.7em;font-size:clamp(15px,1vw,19px)}
+#switch:where(:not([hidden])){grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:.7em;margin-bottom:.7em;font-size:clamp(15px,1vw,19px)}
 #switch button{background:none;color:#62321c;border-color:#966d49;letter-spacing:0;padding:.3em .65em;min-height:44px}
 #switch button[aria-pressed=true]{background:#742c1c;color:#ffedca}
 #switch button:focus-visible,small a:focus-visible{outline-color:#793018}

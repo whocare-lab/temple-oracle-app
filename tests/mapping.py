@@ -41,6 +41,7 @@ with sync_playwright() as p:
   number=digits[n] if n<10 else (digits[n//10] if n>=20 else '')+'十'+(digits[n%10] if n%10 else '')
   assert num=='第'+number+'籤'
   a.tap('#action')
+  assert a.locator('#switch').is_hidden()
   assert a.locator('#title').inner_text()==l['全名']
   assert a.locator('#verse').text_content()==l['籤詩'].replace('\n','')
   assert a.locator('#desc').text_content()==l['題句']
@@ -64,6 +65,14 @@ with sync_playwright() as p:
   assert a.inner_text('#notice') in text
   print(num,l['全名'])
   a.tap('#again')
+ a.tap('#method')
+ a.fill('#strokes','6')
+ a.fill('#hour','5')
+ a.tap('#castForm button:last-child')
+ assert a.locator('#switch').is_visible()
+ assert a.inner_text('#base')=='本卦・節卦'
+ a.tap('#next')
+ assert a.inner_text('#title')=='兌為澤'
  assert not errors,errors
  print('64/64 OK')
  b.close()
