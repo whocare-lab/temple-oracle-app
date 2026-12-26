@@ -91,3 +91,10 @@ article,#action{animation:fade .4s both}
  #painting{margin:.3em -3% .65em}
  .actions{margin-top:14px}
 }
+
+footer>a,small a{color:inherit;text-underline-offset:.2em}
+footer>a{display:block;color:#efd3a1}
+.reading footer>a{display:none}
+@media(max-width:760px){
+ main:not(.reading) footer{bottom:1.5%;line-height:1.5;padding-inline:3%}
+}

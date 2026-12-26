@@ -89,7 +89,6 @@ function read(){
     line.style.setProperty('--delay',i*.34+'s')
     return line
   }))
-  document.querySelector('small').textContent='出處：'+lot.出處
   $('desc').textContent=lot.白話解釋
   $('thought').textContent=thoughts[lot.號碼-1]
   document.querySelector('main').classList.add('reading')
