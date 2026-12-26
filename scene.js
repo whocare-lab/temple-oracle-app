@@ -85,15 +85,23 @@ export async function still(renderer) {
   }
   for(const [r,y] of [[140,57],[140,62],[148,342],[148,347],[151,396]])ring(drum,r,y,1.1)
   // Hand-set narrow lacquered bamboo slips.
-  const bamboo=surface(0xeabf7a,.51)
-  const red=surface(0x821a0d,.35)
+  // Only the five existing poems have a numbered slip. The others fill out the drum.
+  const numbered=[6,10,11,12,9]
+  const width=.586
   const slips=[]
-  for(let i=0;i<5;i++){
+  // Thirteen distinct slips in three staggered ranks.
+  const lengths=[427,532,565,505,552,458,493,519,540,468,403,449,393]
+  for(let i=0;i<lengths.length;i++){
     const stick=new T.Group()
     drum.add(stick)
-    stick.position.set((i-2)*32,236,[-25,38,-33,50,-31][i])
-    stick.rotation.set([-.04,.12,-.13,.06,.01][i],[.27,-.18,.08,.28,-.36][i],[.21,.096,.012,-.093,-.2][i])
-    const h=[429,480,515,445,473][i]
+    stick.scale.x=width
+    const j=i<6?i-2.5:i<10?i-7.5:i-11
+    const z=i<6?-54:i<10?-1:54
+    stick.position.set(j*(i<6?29:36),236,z)
+    stick.rotation.set((i<6?-.036:i<10?.006:.041),Math.sin(i*6.76)*.16,-j*(i<6?.065:i<10?.086:.105)+.01*Math.sin(i*9))
+    const h=lengths[i]-26
+    const bamboo=surface([0xeec889,0xd6a965,0xe0b168,0xe6ba79][i%4],.45)
+    const red=surface([0x951d0c,0x8c210e,0xa33216][i%3],.29)
     const slip=(start,end,mat)=>{
       const path=new T.Shape()
       path.moveTo(-23,start);path.lineTo(23,start);path.lineTo(23,end-4)
@@ -103,14 +111,18 @@ export async function still(renderer) {
     }
     slip(0,h-65,bamboo);slip(h-64,h,red)
     mesh(stick,new T.BoxGeometry(48,3,12),gold,0,h-69,4)
-    const ink=paint(96,128,c=>{
-      c.fillStyle='#492613';c.textAlign='center';c.font='bold 81px "Noto Serif CJK TC",serif'
-      c.fillText('一二三四五'[i],48,90)
-    })
-    const number=mesh(stick,new T.PlaneGeometry(43,57),ink,0,h-108,10)
-    number.rotation.z=Math.PI/2
-    number.visible=false
-    slips.push({stick,number,h,base:stick.position.clone(),rotation:stick.rotation.clone(),offset:0,speed:0})
+    const lotIndex=numbered.indexOf(i)
+    let number
+    if(lotIndex>=0){
+      const ink=paint(96,128,c=>{
+        c.fillStyle='#492613';c.textAlign='center';c.font='bold 81px "Noto Serif CJK TC",serif'
+        c.fillText('一二三四五'[lotIndex],48,90)
+      })
+      number=mesh(stick,new T.PlaneGeometry(43,57),ink,0,h-108,10)
+      number.rotation.z=Math.PI/2
+      number.visible=false
+    }
+    slips.push({stick,number,h,bamboo,tint:bamboo.color.clone(),base:stick.position.clone(),rotation:stick.rotation.clone(),offset:0,speed:0})
   }
   const plaque=paint(320,640,c=>{
     c.fillStyle='#261817';c.strokeStyle='#ce9a50'
@@ -163,41 +175,50 @@ export async function still(renderer) {
   const smooth=t=>clamp(t)**2*(3-2*clamp(t))
   // Integrate spring motion in small steps, with impacts at the two stops.
   function pose(index,t,dt,onImpact){
-    const lift=smooth((t-1.45)/.45)
-    const fall=clamp((t-1.9)/.84)
+    const align=smooth((t-1.36)/.21)
+    const lift=smooth((t-1.57)/.36)
+    const forward=smooth((t-1.93)/.27)
+    const fall=clamp((t-2.2)/.54)
     const zoom=smooth((t-2.72)/.76)
-    const swing=Math.sin(t*15)*.19*smooth(t*4)*(1-smooth((t-1.12)/.45))
+    const swing=Math.sin(t*15)*.11*smooth(t*4)*(1-smooth((t-1.12)/.45))
     drum.rotation.z=swing
     drum.position.x=-142+44*swing
-    bamboo.color.set(0xeabf7a).multiplyScalar(1-.41*fall)
+    const selected=numbered[index]
     contact.visible=fall>.96
     slips.forEach((s,i)=>{
       const {stick,number,base,rotation,h}=s
-      stick.scale.x=1
+      stick.scale.x=width
+      s.bamboo.color.copy(s.tint).multiplyScalar(1-.41*fall)
       stick.position.copy(base)
       stick.rotation.copy(rotation)
-      number.visible=false
+      if(number)number.visible=false
       if(index<0){s.offset=0;s.speed=0;return}
       for(let rest=Math.min(dt,.1);rest>0;rest-=.008){
         const step=Math.min(rest,.008)
         s.speed+=(swing*(85+i*7)-s.offset*156-s.speed*7)*step
         s.offset+=s.speed*step
-        if(Math.abs(s.offset)>.057){
-          s.offset=Math.sign(s.offset)*.057
+        if(Math.abs(s.offset)>.012){
+          s.offset=Math.sign(s.offset)*.012
           s.speed*=-.48
           onImpact()
         }
       }
-      stick.rotation.z+=s.offset*(1-lift)
-      if(i!==index)return
-      // Clear the rim before tipping forward. The face is hidden until landing.
-      stick.position.y+=lift*192-(428-13)*fall*fall
-      stick.position.z+=(265-base.z)*lift+115*fall
-      stick.position.x+=(-h/2+142-base.x)*smooth(fall)
-      stick.rotation.x=rotation.x*(1-lift)-Math.PI/2*smooth(fall)
-      stick.rotation.y=rotation.y*(1-lift)
-      stick.rotation.z=stick.rotation.z*(1-lift)-Math.PI/2*smooth(fall)
-      stick.scale.x=1+fall*.34
+      stick.rotation.z+=s.offset*(1-lift)+.005*Math.sin(4*t+i)*(1-lift)
+      if(i!==selected)return
+      // Straighten inside the bore. Move forward only after the heel clears y=400.
+      stick.position.y+=206*lift-429*fall*fall
+      stick.position.z+=(330-base.z)*forward+50*fall
+      const turn=smooth(fall)
+      stick.position.x+=(-h/2+142-base.x)*turn
+      if(align<1){
+        stick.rotation.x*=1-align
+        stick.rotation.y*=1-align
+        stick.rotation.z*=1-align
+      }else{
+        // Twist about local Y, then lower in the XY plane without sweeping back.
+        stick.rotation.set(0,-Math.PI/2*turn,-Math.PI/2*turn,'ZYX')
+      }
+      stick.scale.x=width+(1.24-width)*turn
       number.visible=fall===1
     })
     camera.position.set(0,710+720*zoom,1900-620*zoom)

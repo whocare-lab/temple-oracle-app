@@ -29,7 +29,7 @@ function reset(){
   stage.classList.remove('landed')
   document.querySelector('.sheet canvas')?.remove()
   if(flow)stage.append(flow.canvas)
-  stage.setAttribute('aria-label','五支竹籤立在木筒裡，一縷煙從銅香爐升起。')
+  stage.setAttribute('aria-label','十三支竹籤立在木筒裡，一縷煙從銅香爐升起。')
   document.querySelector('article').hidden=true
   title.textContent='靈廟求籤'
   elapsed=0
