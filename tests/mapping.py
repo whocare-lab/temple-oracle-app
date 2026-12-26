@@ -6,9 +6,12 @@ credit='創作者：石頭哥/元智DBA博士生'
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
  a=b.new_page(viewport={'width':390,'height':844},reduced_motion='reduce',has_touch=True)
- a.on('pageerror',lambda e:print(e))
+ errors=[]
+ a.on('pageerror',lambda e:errors.append(str(e)))
  a.add_init_script("window.calls=0;crypto.getRandomValues=a=>{a[0]=window.calls++;return a}")
  a.add_init_script("""
+ const delay=window.setTimeout
+ window.setTimeout=(f,t,...args)=>delay(f,t===750?0:t,...args)
  window.lines=[]
  const fill=CanvasRenderingContext2D.prototype.fillText
  CanvasRenderingContext2D.prototype.fillText=function(...args){
@@ -33,17 +36,25 @@ with sync_playwright() as p:
    a.tap('#action')
   a.wait_for_function('document.querySelector("#action").textContent==="開啟籤詩"')
   num=a.locator('h1').inner_text()
-  assert num=='第'+'一二三四五'[i]+'籤'
+  n=i+1
+  digits='〇一二三四五六七八九'
+  number=digits[n] if n<10 else (digits[n//10] if n>=20 else '')+'十'+(digits[n%10] if n%10 else '')
+  assert num=='第'+number+'籤'
   a.tap('#action')
-  assert a.locator('#title').inner_text()==l['標題']
+  assert a.locator('#title').inner_text()==l['全名']
   assert a.locator('#verse').text_content()==l['籤詩'].replace('\n','')
-  assert a.locator('#desc').text_content()==l['白話解釋']
+  assert a.locator('#desc').text_content()==l['題句']
+  assert a.inner_text('#classic')==l['卦辭']
+  assert a.inner_text('#thought')==l['提問']
   a.locator('#scroll').evaluate('image=>image.decode()')
-  assert a.locator('#scroll').evaluate('image=>image.style.objectPosition')==f'50% {i*25}%'
+  assert a.locator('#symbol i').count()==6
   assert a.locator('#scroll').get_attribute('alt')
   assert a.evaluate('window.calls')==i+1
-  assert a.locator('small a').inner_text()==credit
+  assert a.locator('#creator a').inner_text()==credit
   assert '出處：待確認' not in a.inner_text('body')
+  if n not in [1,60,64]:
+   a.tap('#again')
+   continue
   a.evaluate('window.lines=[]')
   with a.expect_download() as download:
    a.tap('#save')
@@ -51,6 +62,8 @@ with sync_playwright() as p:
   text=a.evaluate('window.lines')
   assert credit in text and '出處：待確認' not in text
   assert a.inner_text('#notice') in text
-  print(num,l['標題'])
+  print(num,l['全名'])
   a.tap('#again')
+ assert not errors,errors
+ print('64/64 OK')
  b.close()

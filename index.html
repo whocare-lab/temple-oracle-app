@@ -16,17 +16,33 @@
     <p id="hint" role="status">想好一個問題，點一下搖籤。</p>
     <button id="action" type="button" disabled>準備中</button>
   </section>
+  <button id="method" disabled>筆畫起卦</button>
+  <dialog id="inputBox" aria-labelledby="formTitle">
+    <form id="castForm">
+      <h2 id="formTitle">筆畫起卦</h2>
+      <label>筆畫數<input id="strokes" type="number" inputmode="numeric" required min="0" max="9007199254740979"></label>
+      <label>現在幾點（24 小時制）<input id="hour" type="number" inputmode="numeric" min="0" max="23" required></label>
+      <div class="actions"><button id="cancel" type="button">取消</button><button>開始卜卦</button></div>
+    </form>
+  </dialog>
   <button id="sound" type="button" aria-pressed="true">音效開</button>
   <article hidden aria-labelledby="title">
     <div class="sheet">
+      <div id="switch" hidden><button id="base"></button><span id="line"></span><button id="next"></button></div>
       <div id="rank"></div>
       <h2 id="title" tabindex="-1"></h2>
-      <figure id="painting"><img id="scroll" alt="" width="1024" height="1536"></figure>
-      <div id="verse"></div>
+      <figure id="painting"><img id="scroll" alt="" width="1536" height="1024"></figure>
+      <div id="poem"><div id="symbol" aria-hidden="true"></div><div id="verse"></div></div>
       <div id="meaning">
-        <h3>白話解釋</h3><p id="desc"></p>
+        <h3>卦題</h3><p id="desc"></p>
+        <h3>《周易》卦辭</h3><p id="classic"></p>
         <h3>可以怎麼想</h3><p id="thought"></p>
-        <small><a href="https://vocus.cc/user/@iiStone">創作者：石頭哥/元智DBA博士生</a></small>
+        <details id="guide" hidden><summary>本卦和之卦怎麼看？</summary>
+          <p>本卦用來思考事情的可行性，之卦用來想像行動之後的發展。</p>
+          <p>「生命，必須穿越逆境，才能獲得真實的成長」</p>
+        </details>
+        <small class="source">卦題參考王思迅<a href="https://www.kobo.com/tw/zh/ebook/u-13avdshdihwnwstvhmrg" target="_blank" rel="noopener">《易經白話講座》</a>目次<br>白話詩與提問取自石頭哥工具箱「易經卜卦」</small>
+        <small id="creator"><a href="https://vocus.cc/user/@iiStone">創作者：石頭哥/元智DBA博士生</a></small>
       </div>
     </div>
     <div class="actions"><button id="save">存成圖片</button><button id="again">再求一次</button></div>

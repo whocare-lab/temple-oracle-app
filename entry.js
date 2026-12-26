@@ -1,42 +1,32 @@
+import {art, label as nameOf, cast, lines, validate} from './hexagrams.mjs'
 import {draw} from './draw.mjs'
 const $=id=>document.getElementById(id)
 const stage=$('stage'),action=$('action'),hint=$('hint')
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
-const names=['一','二','三','四','五']
-const paintings=[
-  '金龍穿行青山與祥雲之間，遠處一輪朱日。',
-  '老梅綻開紅花，兩隻小鳥停在春枝上。',
-  '白鬚老者坐在松下，向月色中的溪流垂釣。',
-  '白鷺掠過平湖，紅帆倒映在水面上。',
-  '青龍盤踞淺灘，雲隙中的金光照亮水面。'
-]
+const paintings=['金龍騰雲','大地豐收','雷動群山','風過竹林','飛瀑入江','霞光映樓','群峰松寺','平湖白鷺']
 const scrollImage=$('scroll')
 scrollImage.onerror=()=>{$('painting').hidden=true}
 scrollImage.onload=()=>{$('painting').hidden=false}
 function loadPainting(){
-  if(!scrollImage.getAttribute('src')||$('painting').hidden)scrollImage.src='paintings.webp'
+  if(!scrollImage.getAttribute('src')||$('painting').hidden)scrollImage.src='nature.webp'
 }
-const thoughts=[
-  '眼前的機會裡，你最想先踏出哪一步？',
-  '什麼事情值得你再試一次？',
-  '等待的這段時間，你可以先準備什麼？',
-  '維持目前的步調時，有哪個細節值得再確認？',
-  '現在可以先放下什麼，讓自己多一點餘裕？'
-]
+let pair
 let lots,lot,phase='loading',scene,flow,active=0,frame,last=0,slow=0
 let drag,prev,elapsed=0
 let audio,output,enabled=true,welcomed=false,lastSound=-1
 const title=document.querySelector('h1')
-const label=()=> '第'+names[lot.號碼-1]+'籤'
+const label=()=>nameOf(lot)
 function state(next,text,button,disabled=false){
   phase=next
+  $('method').hidden=next!=='ready'
   active=performance.now()
   hint.textContent=text
   action.textContent=button
   action.disabled=disabled
 }
 function reset(){
-  lot=null
+  lot=pair=null
+  $('method').disabled=false
   document.querySelector('main').classList.remove('reading')
   stage.removeAttribute('style')
   stage.classList.remove('landed')
@@ -73,35 +63,70 @@ function reveal(){
 function read(){
   if(phase!=='number')return
   phase='reading'
+  $('method').hidden=true
   cancelAnimationFrame(frame)
   if(flow){
     document.querySelector('.sheet').prepend(flow.canvas)
     last=performance.now()
     frame=requestAnimationFrame(inkFrame)
   }
-  $('rank').textContent=label()+'　'+lot.籤等
-  $('title').textContent=lot.標題
-  scrollImage.alt=paintings[lot.號碼-1]
-  scrollImage.style.objectPosition='50% '+((lot.號碼-1)*25)+'%'
-  $('verse').replaceChildren(...lot.籤詩.split(/(?<=[，。])/).map((text,i)=>{
+  $('switch').hidden=!pair
+  $('guide').hidden=!pair
+  if(pair){
+    $('base').textContent='本卦・'+pair.base.標題
+    $('next').textContent='之卦・'+pair.next.標題
+    $('line').textContent='第'+pair.line+'爻動'
+    for(const key of ['base','next'])$(key).setAttribute('aria-pressed',String(lot===pair[key]))
+  }
+  $('rank').textContent=(pair?'第'+lot.號碼+'卦':label())+'　上'+lot.上卦+'・下'+lot.下卦
+  $('symbol').replaceChildren(...[...lot.爻].reverse().map(bit=>{
+    const bar=document.createElement('i')
+    bar.className=bit==='1'?'yang':'yin'
+    return bar
+  }))
+  $('title').textContent=lot.全名
+  scrollImage.alt=paintings[art(lot)]
+  scrollImage.style.transform='translate('+(-50*(art(lot)%2))+'%,'+(-25*Math.floor(art(lot)/2))+'%)'
+  $('verse').replaceChildren(...lines(lot).map((text,i)=>{
     const line=document.createElement('div')
     line.textContent=text.trim()
     line.style.setProperty('--delay',i*.34+'s')
     return line
   }))
-  $('desc').textContent=lot.白話解釋
-  $('thought').textContent=thoughts[lot.號碼-1]
+  $('desc').textContent=lot.題句
+  $('classic').textContent=lot.卦辭
+  $('thought').textContent=lot.提問
   document.querySelector('main').classList.add('reading')
   document.querySelector('article').hidden=false
   window.scrollTo(0,0)
   $('title').focus({preventScroll:true})
 }
-$('again').onclick=()=>{reset();action.focus();window.scrollTo(0,0)}
+function display(g){
+  lot=g
+  loadPainting()
+  phase='number'
+  read()
+}
+$('method').onclick=()=>{
+  $('hour').value=new Date().getHours()
+  $('inputBox').showModal()
+}
+$('cancel').onclick=()=>$('inputBox').close()
+$('castForm').onsubmit=e=>{
+  e.preventDefault()
+  pair=cast(lots,$('strokes').valueAsNumber,$('hour').valueAsNumber)
+  $('inputBox').close()
+  display(pair.base)
+}
+for(const key of ['base','next'])$(key).onclick=()=>display(pair[key])
+$('again').onclick=()=>{
+  if(location.hash.startsWith('#lot-'))history.replaceState(null,'',location.pathname+location.search)
+  reset();if(!flow&&!motion.matches)start().catch(fallback);action.focus();window.scrollTo(0,0)}
 $('save').onclick=async()=>{
   const current=lot
   const {save}=await import('./save.js')
   const ready=await scrollImage.decode().then(()=>true,()=>false)
-  if(current===lot&&phase==='reading')save(lot,label(),$('thought').textContent,ready?scrollImage:null)
+  if(current===lot&&phase==='reading')save(lot,pair?(lot===pair.base?'本卦':'之卦')+'・第'+lot.號碼+'卦':label(),$('thought').textContent,ready?scrollImage:null)
 }
 // One bell strike when playback is permitted. A blocked context is
 // resumed from a real gesture without delaying the draw.
@@ -255,12 +280,14 @@ motion.addEventListener('change',()=>{if(motion.matches)fallback()})
 async function init(){
   try{
     lots=await fetch('./lots.json').then(r=>r.json())
-    if(lots.length!==5||!lots.every((l,i)=>l.號碼===i+1&&l.籤詩))throw Error()
+    if(!validate(lots))throw Error()
   }catch{
     state('error','無法載入籤詩，請重新整理。','無法求籤',true)
     return
   }
   reset()
+  const direct=location.hash.match(/^#lot-([1-9]\d?)$/)
+  if(direct&&lots[direct[1]-1])return display(lots[direct[1]-1])
   try{await start()}catch(error){console.error(error);fallback()}
 }
 init()

@@ -1,3 +1,4 @@
+import {numeral} from './hexagrams.mjs'
 import * as T from './vendor/three.module.min.js'
 
 // Fixed tabletop framing, in thousandths of the square viewport.
@@ -85,8 +86,9 @@ export async function still(renderer) {
   }
   for(const [r,y] of [[140,57],[140,62],[148,342],[148,347],[151,396]])ring(drum,r,y,1.1)
   // Hand-set narrow lacquered bamboo slips.
-  // Only the five existing poems have a numbered slip. The others fill out the drum.
-  const numbered=[6,10,11,12,9]
+  // One reusable inscription for all 64 results.
+  const ink=paint(256,96,()=>{})
+  let shown=-1
   const width=.586
   const slips=[]
   // Thirteen distinct slips in three staggered ranks.
@@ -111,17 +113,9 @@ export async function still(renderer) {
     }
     slip(0,h-65,bamboo);slip(h-64,h,red)
     mesh(stick,new T.BoxGeometry(48,3,12),gold,0,h-69,4)
-    const lotIndex=numbered.indexOf(i)
-    let number
-    if(lotIndex>=0){
-      const ink=paint(96,128,c=>{
-        c.fillStyle='#492613';c.textAlign='center';c.font='bold 81px "Noto Serif CJK TC",serif'
-        c.fillText('一二三四五'[lotIndex],48,90)
-      })
-      number=mesh(stick,new T.PlaneGeometry(43,57),ink,0,h-108,10)
-      number.rotation.z=Math.PI/2
-      number.visible=false
-    }
+    const number=mesh(stick,new T.PlaneGeometry(120,42),ink,0,h-140,10)
+    number.rotation.z=Math.PI/2
+    number.visible=false
     slips.push({stick,number,h,bamboo,tint:bamboo.color.clone(),base:stick.position.clone(),rotation:stick.rotation.clone(),offset:0,speed:0})
   }
   const plaque=paint(320,640,c=>{
@@ -183,7 +177,16 @@ export async function still(renderer) {
     const swing=Math.sin(t*15)*.11*smooth(t*4)*(1-smooth((t-1.12)/.45))
     drum.rotation.z=swing
     drum.position.x=-142+44*swing
-    const selected=numbered[index]
+    const selected=index%slips.length
+    if(index>=0&&shown!==index){
+      const c=ink.map.image.getContext('2d')
+      c.clearRect(0,0,256,96)
+      c.font='bold 74px "Noto Serif CJK TC",serif'
+      c.fillStyle='#492613';c.textAlign='center'
+      c.fillText(numeral(index+1),128,74,246)
+      ink.map.needsUpdate=true
+      shown=index
+    }
     contact.visible=fall>.96
     slips.forEach((s,i)=>{
       const {stick,number,base,rotation,h}=s
