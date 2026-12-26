@@ -24,6 +24,8 @@ draw.mjs 用 crypto.getRandomValues 讀取 32 位元無號整數，拒絕超出�
 
 ## 來源與授權
 
+- paintings.webp 是依五首籤詩意象用 AI 生成的青綠山水插圖，非古畫或史料。畫面與存圖共用同一張圖，按籤號由上而下分為五段。
+
 - [Three.js r170 / 0.170.0](https://github.com/mrdoob/three.js/tree/r170)，MIT，授權全文見 vendor/LICENSE。vendor/three.module.min.js 為該版發行檔。
 - 流體依 Jos Stam 1999 年論文 [Stable Fluids](https://doi.org/10.1145/311535.311548) 的數值方法自行撰寫，未移植第三方流體程式。場景模型、程序材質、供桌與煙均為本專案製作。entry.webp 由本場景靜態渲染取得。
 - 籤詩、籤等、標題與白話解釋來自本 repo 原始 index.html 的 ORACLE_DATA，未另加籤詩。

@@ -26,6 +26,9 @@ with sync_playwright() as p:
   assert a.locator('#title').inner_text()==l['標題']
   assert a.locator('#verse').text_content()==l['籤詩'].replace('\n','')
   assert a.locator('#desc').text_content()==l['白話解釋']
+  a.locator('#scroll').evaluate('image=>image.decode()')
+  assert a.locator('#scroll').evaluate('image=>image.style.objectPosition')==f'50% {i*25}%'
+  assert a.locator('#scroll').get_attribute('alt')
   assert a.evaluate('window.calls')==i+1
   print(num,l['標題'])
   a.tap('#again')

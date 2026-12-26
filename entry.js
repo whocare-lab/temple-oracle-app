@@ -3,6 +3,19 @@ const $=id=>document.getElementById(id)
 const stage=$('stage'),action=$('action'),hint=$('hint')
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
 const names=['一','二','三','四','五']
+const paintings=[
+  '金龍穿行青山與祥雲之間，遠處一輪朱日。',
+  '老梅綻開紅花，兩隻小鳥停在春枝上。',
+  '白鬚老者坐在松下，向月色中的溪流垂釣。',
+  '白鷺掠過平湖，紅帆倒映在水面上。',
+  '青龍盤踞淺灘，雲隙中的金光照亮水面。'
+]
+const scrollImage=$('scroll')
+scrollImage.onerror=()=>{$('painting').hidden=true}
+scrollImage.onload=()=>{$('painting').hidden=false}
+function loadPainting(){
+  if(!scrollImage.getAttribute('src')||$('painting').hidden)scrollImage.src='paintings.webp'
+}
 const thoughts=[
   '眼前的機會裡，你最想先踏出哪一步？',
   '什麼事情值得你再試一次？',
@@ -41,6 +54,7 @@ function shake(){
   if(phase!=='ready')return
   unlockSound()
   lot=draw(lots)
+  loadPainting()
   state('shaking','靜候一支籤落下。','搖籤中',true)
   elapsed=0
   impact()
@@ -67,6 +81,8 @@ function read(){
   }
   $('rank').textContent=label()+'　'+lot.籤等
   $('title').textContent=lot.標題
+  scrollImage.alt=paintings[lot.號碼-1]
+  scrollImage.style.objectPosition='50% '+((lot.號碼-1)*25)+'%'
   $('verse').replaceChildren(...lot.籤詩.split(/(?<=[，。])/).map((text,i)=>{
     const line=document.createElement('div')
     line.textContent=text.trim()
@@ -83,8 +99,10 @@ function read(){
 }
 $('again').onclick=()=>{reset();action.focus();window.scrollTo(0,0)}
 $('save').onclick=async()=>{
+  const current=lot
   const {save}=await import('./save.js')
-  save(lot,label(),$('thought').textContent)
+  const ready=await scrollImage.decode().then(()=>true,()=>false)
+  if(current===lot&&phase==='reading')save(lot,label(),$('thought').textContent,ready?scrollImage:null)
 }
 // One bell strike when playback is permitted. A blocked context is
 // resumed from a real gesture without delaying the draw.
